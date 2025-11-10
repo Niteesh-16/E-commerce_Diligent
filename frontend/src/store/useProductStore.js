@@ -47,11 +47,12 @@ export const useProductStore = create((set,get) => ({
     },
 
 
-    fetchProducts: async () => {
+    fetchProducts: async (category) => {
         set({loading:true, error:null});
 
         try {
-            const response = await axios.get(`${BASE_URL}/api/products`);
+            const params = category ? { category } : {};
+            const response = await axios.get(`${BASE_URL}/api/products`, { params });
             set({products: response.data.data, error:null});//here the first data is the axios data and the second data is the data from the API
         } catch (err) {
             if(err.status==429) set({error:"Too many requests", products:[]});

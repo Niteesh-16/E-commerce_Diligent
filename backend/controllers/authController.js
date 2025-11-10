@@ -7,10 +7,14 @@ const signToken = (user) => {
 };
 
 export const register = async (req, res) => {
-  const { email, password } = req.body;
+  let { email, password } = req.body;
   if (!email || !password) return res.status(400).json({ message: 'Email and password required' });
+  email = String(email).trim().toLowerCase();
+  const emailRegex = /^[^@\s]+@[^@\s]+\.[^@\s]+$/i;
+  if (!emailRegex.test(email)) return res.status(400).json({ message: 'Invalid email format' });
+  if (String(password).length < 6) return res.status(400).json({ message: 'Password must be at least 6 characters' });
   try {
-    const existing = await sql`SELECT id FROM users WHERE email = ${email}`;
+    const existing = await sql`SELECT id FROM users WHERE LOWER(email) = ${email}`;
     if (existing.length) return res.status(409).json({ message: 'Email already registered' });
 
     const hash = await bcrypt.hash(password, 10);
@@ -33,10 +37,11 @@ export const register = async (req, res) => {
 };
 
 export const login = async (req, res) => {
-  const { email, password } = req.body;
+  let { email, password } = req.body;
   if (!email || !password) return res.status(400).json({ message: 'Email and password required' });
+  email = String(email).trim().toLowerCase();
   try {
-    const rows = await sql`SELECT id, email, password_hash FROM users WHERE email = ${email}`;
+    const rows = await sql`SELECT id, email, password_hash FROM users WHERE LOWER(email) = ${email}`;
     if (!rows.length) return res.status(401).json({ message: 'Invalid credentials' });
     const user = rows[0];
     const ok = await bcrypt.compare(password, user.password_hash);

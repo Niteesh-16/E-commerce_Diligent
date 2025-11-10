@@ -12,6 +12,7 @@ import Login from './pages/Login'
 import Register from './pages/Register'
 import { useAuthStore } from './store/useAuthStore'
 import { useCartStore } from './store/useCartStore'
+import CartModal from './components/CartModal'
  
 function App() {
  
@@ -37,6 +38,7 @@ function App() {
      <div className='min-h-screen bg-base-200 transition-colors duration-300' data-theme={theme}>
       
        <Navbar/>
+       <CartModal/>
     
       <Routes>
 

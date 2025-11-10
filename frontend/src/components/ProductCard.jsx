@@ -1,6 +1,4 @@
 import React from 'react'
-import { Link } from 'react-router-dom'
-import { EditIcon, Trash2Icon } from 'lucide-react'
 import { useProductStore } from '../store/useProductStore'
 import { useCartStore } from '../store/useCartStore'
 
@@ -31,12 +29,6 @@ export default function ProductCard({ product }) {
           </button>
           <button className="btn btn-xs" onClick={() => removeFromCart(product.id)}>
             Remove
-          </button>
-          <Link to={`/products/${product.id}`} className="btn btn-xs btn-info btn-outline">
-            <EditIcon className="size-3" />
-          </Link>
-          <button className="btn btn-xs btn-error btn-outline" onClick={() => {deleteProduct(product.id)}}>
-            <Trash2Icon className="size-3" />
           </button>
         </div>
       </div>

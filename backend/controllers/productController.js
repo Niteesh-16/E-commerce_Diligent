@@ -5,10 +5,20 @@ import { sql } from "../config/db.js";
 
 export const getProducts = async (req, res) => {
     try{
-        const products = await sql`
-            SELECT * FROM products
-            ORDER BY created_at DESC
-        `;
+        const { category } = req.query;
+        let products;
+        if (category) {
+            products = await sql`
+                SELECT * FROM products
+                WHERE category = ${category}
+                ORDER BY created_at DESC
+            `;
+        } else {
+            products = await sql`
+                SELECT * FROM products
+                ORDER BY created_at DESC
+            `;
+        }
         console.log('Fetched products:', products);
         res.status(200).json({success: true, data: products});
     }catch(error) {

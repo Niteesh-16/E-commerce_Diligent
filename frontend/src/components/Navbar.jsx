@@ -1,6 +1,5 @@
 import React from 'react'
 
-
 import { useResolvedPath } from 'react-router-dom'
 import { Link, useLocation } from 'react-router-dom'
 import { ShoppingCartIcon, ShoppingBagIcon } from 'lucide-react'
@@ -39,7 +38,15 @@ export default function Navbar() {
             <div className='flex items-center gap-4'>
                 <ThemeSelector/>
             <div className="indicator">
-              <div className="p-2 rounded-full hover:bg-base-200 transition-colors">
+              <div
+                className="p-2 rounded-full hover:bg-base-200 transition-colors cursor-pointer"
+                onClick={() => {
+                  // fetch latest cart and open modal
+                  try { useCartStore.getState().fetchCart(); } catch {}
+                  const dlg = document.getElementById('cart_modal');
+                  if (dlg && dlg.showModal) dlg.showModal();
+                }}
+              >
                 <ShoppingBagIcon className="size-5" />
                 {count > 0 && (
                   <span className="badge badge-sm badge-primary indicator-item">

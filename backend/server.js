@@ -45,6 +45,14 @@ app.use(morgan('dev'));//morgan is a middleware that logs HTTP requests in the A
 //apply arject rate limiting and bot detection middleware to all routes
 
 app.use(async (req, res, next) => {
+    // Bypass Arcjet for development-sensitive routes
+    if (
+      req.path.startsWith('/api/auth') ||
+      req.path.startsWith('/api/cart') ||
+      req.path.startsWith('/api/products')
+    ) {
+      return next();
+    }
     
     try {
         const decision=await aj.protect(req,{
@@ -94,6 +102,17 @@ async function initDB(){
             price DECIMAL(10, 2) NOT NULL,
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         )`;
+        // Add category column for products if missing
+        await sql`
+        DO $$
+        BEGIN
+          IF NOT EXISTS (
+            SELECT 1 FROM information_schema.columns 
+            WHERE table_name='products' AND column_name='category'
+          ) THEN
+            ALTER TABLE products ADD COLUMN category VARCHAR(50) NOT NULL DEFAULT 'general';
+          END IF;
+        END $$;`;
 
         await sql`
             CREATE TABLE IF NOT EXISTS users (
@@ -102,6 +121,20 @@ async function initDB(){
                 password_hash VARCHAR(255) NOT NULL,
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
             )`;
+        // Ensure case-insensitive uniqueness for emails
+        await sql`CREATE UNIQUE INDEX IF NOT EXISTS users_email_lower_idx ON users (LOWER(email));`;
+        // Add a basic email format check constraint if not present
+        await sql`
+        DO $$
+        BEGIN
+          IF NOT EXISTS (
+            SELECT 1 FROM pg_constraint WHERE conname = 'users_email_format_chk'
+          ) THEN
+            ALTER TABLE users
+            ADD CONSTRAINT users_email_format_chk
+            CHECK (email ~* '^[^@\s]+@[^@\s]+\.[^@\s]+$');
+          END IF;
+        END $$;`;
 
         await sql`
             CREATE TABLE IF NOT EXISTS carts (
@@ -109,6 +142,8 @@ async function initDB(){
                 user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
             )`;
+        // Ensure one cart per user
+        await sql`CREATE UNIQUE INDEX IF NOT EXISTS carts_user_unique_idx ON carts (user_id);`;
 
         await sql`
             CREATE TABLE IF NOT EXISTS cart_items (
@@ -119,6 +154,18 @@ async function initDB(){
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
                 UNIQUE(cart_id, product_id)
             )`;
+        // Enforce positive quantity
+        await sql`
+        DO $$
+        BEGIN
+          IF NOT EXISTS (
+            SELECT 1 FROM pg_constraint WHERE conname = 'cart_items_qty_positive_chk'
+          ) THEN
+            ALTER TABLE cart_items
+            ADD CONSTRAINT cart_items_qty_positive_chk
+            CHECK (qty > 0);
+          END IF;
+        END $$;`;
 
 
     }catch(error){
