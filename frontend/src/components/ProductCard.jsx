@@ -2,9 +2,11 @@ import React from 'react'
 import { Link } from 'react-router-dom'
 import { EditIcon, Trash2Icon } from 'lucide-react'
 import { useProductStore } from '../store/useProductStore'
+import { useCartStore } from '../store/useCartStore'
 
 export default function ProductCard({ product }) {
     const {deleteProduct} =useProductStore();
+    const { addToCart, removeFromCart } = useCartStore();
 
   return (
     <div className="card bg-base-100 shadow-md hover:shadow-lg transition duration-300 w-72">
@@ -23,7 +25,13 @@ export default function ProductCard({ product }) {
         <p className="text-lg font-bold text-primary">${Number(product.price).toFixed(2)}</p>
 
         {/* ACTIONS */}
-        <div className="card-actions justify-end mt-3 space-x-2">
+        <div className="card-actions justify-between mt-3 gap-2">
+          <button className="btn btn-xs btn-primary" onClick={() => addToCart(product.id)}>
+            Add to Cart
+          </button>
+          <button className="btn btn-xs" onClick={() => removeFromCart(product.id)}>
+            Remove
+          </button>
           <Link to={`/products/${product.id}`} className="btn btn-xs btn-info btn-outline">
             <EditIcon className="size-3" />
           </Link>

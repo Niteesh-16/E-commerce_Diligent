@@ -8,10 +8,27 @@ import HomePage from './pages/HomePage'
 import ProductPage from './pages/ProductPage'
 import { useThemeStore } from './store/useThemeStore'
 import { Toaster } from 'react-hot-toast'
+import Login from './pages/Login'
+import Register from './pages/Register'
+import { useAuthStore } from './store/useAuthStore'
+import { useCartStore } from './store/useCartStore'
  
 function App() {
  
     const { theme, setTheme } = useThemeStore();
+    const { user, fetchMe } = useAuthStore();
+    const { initRealtime, fetchCart } = useCartStore();
+
+    useEffect(() => {
+      fetchMe();
+    }, []);
+
+    useEffect(() => {
+      if (user) {
+        initRealtime();
+        fetchCart();
+      }
+    }, [user]);
 
 
     
@@ -25,6 +42,8 @@ function App() {
 
           <Route path='/' element={<HomePage/>}/>
           <Route path='/products/:id' element={<ProductPage/>}/>
+          <Route path='/login' element={<Login/>}/>
+          <Route path='/register' element={<Register/>}/>
       </Routes>
 
       <Toaster/>

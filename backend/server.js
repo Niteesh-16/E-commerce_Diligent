@@ -6,10 +6,33 @@ import dotenv from 'dotenv';
 import { sql } from './config/db.js'; // Importing the database connection
 import productRoutes from './routes/productRoutes.js'; // Importing product routes
 import { aj } from './lib/arcjet.js';
+import http from 'http';
+import { Server as SocketIOServer } from 'socket.io';
+import authRoutes from './routes/authRoutes.js';
+import cartRoutes from './routes/cartRoutes.js';
 
 dotenv.config(); // Load environment variables from .env file
 const app= express();
-const PORT = process.env.PORT ; // Use PORT from environment variables or default to 3000;
+const PORT = process.env.PORT || 3000; // Use PORT from environment variables or default to 3000
+const server = http.createServer(app);
+const io = new SocketIOServer(server, {
+  cors: {
+    origin: 'http://localhost:5173',
+    methods: ['GET','POST','PUT','DELETE'],
+    credentials: true
+  }
+});
+
+app.set('io', io);
+
+io.on('connection', (socket) => {
+  // client should emit 'auth' with { userId } after login
+  socket.on('auth', ({ userId }) => {
+    if (!userId) return;
+    const room = `user:${userId}`;
+    socket.join(room);
+  });
+});
 
 console.log(PORT);
 app.use(cors());//cors is a middleware that enables Cross-Origin Resource Sharing (CORS) in Express applications, allowing resources to be requested from different origins.
@@ -55,6 +78,8 @@ app.use(async (req, res, next) => {
 
 
 app.use('/api/products', productRoutes);
+app.use('/api/auth', authRoutes);
+app.use('/api/cart', cartRoutes);
 
 
 
@@ -70,6 +95,31 @@ async function initDB(){
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         )`;
 
+        await sql`
+            CREATE TABLE IF NOT EXISTS users (
+                id SERIAL PRIMARY KEY,
+                email VARCHAR(255) UNIQUE NOT NULL,
+                password_hash VARCHAR(255) NOT NULL,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            )`;
+
+        await sql`
+            CREATE TABLE IF NOT EXISTS carts (
+                id SERIAL PRIMARY KEY,
+                user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            )`;
+
+        await sql`
+            CREATE TABLE IF NOT EXISTS cart_items (
+                id SERIAL PRIMARY KEY,
+                cart_id INTEGER NOT NULL REFERENCES carts(id) ON DELETE CASCADE,
+                product_id INTEGER NOT NULL REFERENCES products(id) ON DELETE CASCADE,
+                qty INTEGER NOT NULL DEFAULT 1,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                UNIQUE(cart_id, product_id)
+            )`;
+
 
     }catch(error){
         console.error('Error initializing database:', error);
@@ -83,7 +133,7 @@ async function initDB(){
 // Initialize the database
 initDB().then(() => {
     console.log('Database initialized successfully');
-    app.listen(PORT, () => {
+    server.listen(PORT, () => {
     console.log('Server is running on port', PORT);
 })
 }).catch((error) => {

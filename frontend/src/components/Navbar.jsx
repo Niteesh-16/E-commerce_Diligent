@@ -6,10 +6,14 @@ import { Link, useLocation } from 'react-router-dom'
 import { ShoppingCartIcon, ShoppingBagIcon } from 'lucide-react'
 import ThemeSelector from './ThemeSelector'
 import { useThemeStore } from '../store/useThemeStore'
+import { useCartStore } from '../store/useCartStore'
+import { useAuthStore } from '../store/useAuthStore'
 
 export default function Navbar() {
     const {pathname}= useLocation();
     const isHomePage=pathname === '/';
+    const { count } = useCartStore();
+    const { user, logout } = useAuthStore();
 
   return (
     
@@ -34,15 +38,23 @@ export default function Navbar() {
             {/* Right section */}
             <div className='flex items-center gap-4'>
                 <ThemeSelector/>
-            {isHomePage && (
-              <div className="indicator">
-                <div className="p-2 rounded-full hover:bg-base-200 transition-colors">
-                  <ShoppingBagIcon className="size-5" />
+            <div className="indicator">
+              <div className="p-2 rounded-full hover:bg-base-200 transition-colors">
+                <ShoppingBagIcon className="size-5" />
+                {count > 0 && (
                   <span className="badge badge-sm badge-primary indicator-item">
-                   8
+                    {count}
                   </span>
-                </div>
+                )}
               </div>
+            </div>
+            {!user ? (
+              <div className="flex items-center gap-2">
+                <Link to="/login" className="btn btn-sm">Login</Link>
+                <Link to="/register" className="btn btn-sm btn-primary">Register</Link>
+              </div>
+            ) : (
+              <button className="btn btn-sm" onClick={logout}>Logout</button>
             )}
             </div>
            
